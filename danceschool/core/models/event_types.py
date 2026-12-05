@@ -152,7 +152,11 @@ class Series(Event):
     def url(self):
         orgRule = getConstant('registration__orgRule')
 
-        if self.status in [self.RegStatus.hidden, self.RegStatus.linkOnly]:
+        if (
+            self.status in [self.RegStatus.hidden, self.RegStatus.linkOnly] or
+            not self.classDescription
+        ):
+            # Without a class description there is no slug to build a URL from.
             return None
         elif orgRule in [
             'SessionFirst', 'SessionAlphaFirst', 'SessionMonth', 'SessionAlphaMonth'
