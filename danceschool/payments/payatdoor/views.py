@@ -3,6 +3,8 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView
 
+from braces.views import PermissionRequiredMixin
+
 from danceschool.core.models import CashPaymentRecord, Invoice
 from danceschool.core.helpers import getReturnPage
 
@@ -39,8 +41,10 @@ class WillPayAtDoorView(FormView):
         return HttpResponseBadRequest(str(form.errors))
 
 
-class PayAtDoorView(FormView):
+class PayAtDoorView(PermissionRequiredMixin, FormView):
     form_class = DoorPaymentForm
+    permission_required = "core.accept_door_payments"
+    raise_exception = True
 
     def post(self, request, *args, **kwargs):
         logger.info('Received request for at-the-door payment.')
