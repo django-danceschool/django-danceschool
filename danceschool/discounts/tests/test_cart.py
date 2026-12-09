@@ -102,6 +102,35 @@ class CartDiscountsTest(BaseDiscountsTest):
         invoice = response.context_data.get('invoice')
         self.assertEqual(invoice.outstandingBalance, s.getBasePrice())
 
+    def test_automatic_discount_applies_to_series_without_description(self):
+        '''
+        A series with no class description (and so no title or dance type
+        level) must still register and receive an automatic discount.
+        '''
+        updateConstant('general__discountsEnabled', True)
+        s = self.create_series(pricingTier=self.defaultPricing, classDescription=None)
+        self.create_discount()
+
+        response = self.register_via_cart(s)
+        self.assertEqual(response.redirect_chain, [(reverse('showRegSummary'), 302)])
+        invoice = response.context_data.get('invoice')
+        self.assertEqual(
+            invoice.outstandingBalance, self.defaultPricing.onlinePrice - 5
+        )
+
+    def test_voucher_code_discount_applies_to_series_without_description(self):
+        '''A code-gated discount applies to a series with no description.'''
+        updateConstant('general__discountsEnabled', True)
+        s = self.create_series(pricingTier=self.defaultPricing, classDescription=None)
+        self.create_discount(voucherId='NODESCCODE')
+
+        response = self.register_via_cart(s, discount_code='NODESCCODE')
+        self.assertEqual(response.redirect_chain, [(reverse('showRegSummary'), 302)])
+        invoice = response.context_data.get('invoice')
+        self.assertEqual(
+            invoice.outstandingBalance, self.defaultPricing.onlinePrice - 5
+        )
+
 
 class CartSummaryDiscountPreviewTest(BaseDiscountsTest):
     '''

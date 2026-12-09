@@ -419,12 +419,7 @@ class PublicRegisterEventPluginChoice(models.Model):
                 for er in event_roles
             ]
         elif isinstance(event, Series):
-            try:
-                dtype_roles = list(
-                    event.classDescription.danceTypeLevel.danceType.roles.all()
-                )
-            except Exception:
-                dtype_roles = []
+            dtype_roles = list(event.danceTypeRoles or [])
             if dtype_roles:
                 per_role_cap = ceil(event.capacity / len(dtype_roles))
                 roles_data = [

@@ -14,9 +14,16 @@ class PrerequisitesAppConfig(AppConfig):
         from . import handlers
 
         def getRequirements(series):
+            classDescription = series.classDescription
+
+            # A series with no class description has no level or class to
+            # match, so no requirements can apply to it.
+            if classDescription is None:
+                return Requirement.objects.none()
+
             return Requirement.objects.filter(
-                Q(applicableLevel=series.classDescription.danceTypeLevel) |
-                Q(applicableClass=series.classDescription)
+                Q(applicableLevel=classDescription.danceTypeLevel) |
+                Q(applicableClass=classDescription)
             ).exclude(
                 enforcementMethod=Requirement.EnforcementChoice.none
             )

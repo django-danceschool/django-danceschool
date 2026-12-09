@@ -63,12 +63,7 @@ class VariantsField(serializers.ListField):
         if not roles:
             from .models import Series
             if isinstance(event, Series):
-                try:
-                    dtype_roles = list(
-                        event.classDescription.danceTypeLevel.danceType.roles.all()
-                    )
-                except Exception:
-                    dtype_roles = []
+                dtype_roles = list(event.danceTypeRoles or [])
                 if dtype_roles:
                     payAtDoor = self.context.get('payAtDoor', False)
                     price = event.getBasePrice(payAtDoor=payAtDoor)

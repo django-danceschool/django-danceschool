@@ -86,6 +86,18 @@ class Series(Event):
     name.fget.short_description = _('Name')
 
     @property
+    def danceTypeRoles(self):
+        '''
+        The roles of this series' dance type, or None if the series has no
+        class description (or its level has no dance type) to get them from.
+        '''
+        danceTypeLevel = getattr(self.classDescription, 'danceTypeLevel', None)
+        danceType = getattr(danceTypeLevel, 'danceType', None)
+        if danceType is None:
+            return None
+        return danceType.roles.all()
+
+    @property
     def description(self):
         '''
         Overrides property from Event base class.
@@ -153,6 +165,10 @@ class Series(Event):
         orgRule = getConstant('registration__orgRule')
 
         if self.status in [self.RegStatus.hidden, self.RegStatus.linkOnly]:
+            return None
+        elif not self.classDescription:
+            # The class page URL is built from the description's slug, so a
+            # series without a description has no page of its own.
             return None
         elif orgRule in [
             'SessionFirst', 'SessionAlphaFirst', 'SessionMonth', 'SessionAlphaMonth'

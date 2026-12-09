@@ -216,7 +216,7 @@ class Customer(EmailRecipientMixin, models.Model):
             return series_set.distinct()
         elif 'year' in kwargs or 'month' in kwargs:
             return [
-                str(x[1]) + 'x: ' + x[0].classDescription.title for x in
+                str(x[1]) + 'x: ' + (x[0].name or str(x[0])) for x in
                 Counter(series_set).items()
             ]
         else:
