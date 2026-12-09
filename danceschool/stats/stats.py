@@ -78,6 +78,7 @@ def getAveragesByClassType(startDate=None, endDate=None):
             x.classDescription.danceTypeLevel.danceType.name
         )
         for x in Series.objects.filter(**classFilters).distinct()
+        if x.classDescription
     ])
 
     results = {}
@@ -224,7 +225,10 @@ def getClassTypeMonthlyData(year=None, series=None, typeLimit=None):
     # others as other.  This gets tuples of names and counts
     dance_type_counts = [
         (dance_type, count) for dance_type, count in
-        Counter([x.classDescription.danceTypeLevel for x in series_counts]).items()
+        Counter([
+            x.classDescription.danceTypeLevel for x in series_counts
+            if x.classDescription
+        ]).items()
     ]
     dance_type_counts.sort(key=lambda k: k[1], reverse=True)
 

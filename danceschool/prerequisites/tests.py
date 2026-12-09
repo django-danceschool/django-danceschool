@@ -13,13 +13,42 @@ from datetime import timedelta
 from django.urls import reverse
 from django.utils import timezone
 
-from danceschool.core.constants import REG_VALIDATION_STR
+from danceschool.core.constants import REG_VALIDATION_STR, updateConstant
 from danceschool.core.models import (
     Invoice, InvoiceItem, Registration, EventRegistration,
 )
 from danceschool.core.tests.defaults import DefaultSchoolTestCase
 
 from .models import Requirement
+
+
+def _make_registration(testcase, **series_kwargs):
+    """
+    Create a minimal preliminary Invoice + Registration + EventRegistration
+    for a new series, set the required session keys, and return
+    (invoice, registration).
+    """
+    expiry = timezone.now() + timedelta(hours=1)
+
+    invoice = Invoice.objects.create(
+        status=Invoice.PaymentStatus.preliminary,
+        expirationDate=expiry,
+    )
+    invoice_item = InvoiceItem.objects.create(invoice=invoice, grossTotal=50)
+    registration = Registration.objects.create(invoice=invoice)
+    EventRegistration.objects.create(
+        registration=registration,
+        invoiceItem=invoice_item,
+        event=testcase.create_series(**series_kwargs),
+    )
+
+    session = testcase.client.session
+    session[REG_VALIDATION_STR] = {
+        'invoice_id': str(invoice.id),
+        'invoice_expiry': expiry.isoformat(),
+    }
+    session.save()
+    return invoice, registration
 
 
 class PrerequisiteAcknowledgementTest(DefaultSchoolTestCase):
@@ -129,3 +158,51 @@ class PrerequisiteAcknowledgementTest(DefaultSchoolTestCase):
         finally:
             self.requirement.enforcementMethod = Requirement.EnforcementChoice.acknowledgement
             self.requirement.save()
+
+
+class SeriesWithoutDescriptionTest(DefaultSchoolTestCase):
+    """
+    A series with no class description has no dance type level or class that
+    a requirement could apply to.  Registration must still work, with
+    requirements enabled and defined, and none of them may apply.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        updateConstant('requirements__enableRequirements', True)
+        cls.requirements = [
+            Requirement.objects.create(
+                name='Acknowledge level one',
+                applicableLevel=cls.levelOne,
+                enforcementMethod=Requirement.EnforcementChoice.acknowledgement,
+            ),
+            Requirement.objects.create(
+                name='Block level one',
+                applicableClass=cls.levelOneClassDescription,
+                enforcementMethod=Requirement.EnforcementChoice.error,
+            ),
+        ]
+
+    def test_get_requirements_is_empty(self):
+        series = self.create_series(classDescription=None)
+        self.assertIsNone(series.classDescription)
+        self.assertFalse(series.getRequirements().exists())
+
+    def test_student_info_page_renders_without_acknowledgement(self):
+        invoice, registration = _make_registration(self, classDescription=None)
+        response = self.client.get(reverse('getStudentInfo'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'acknowledge_prerequisites')
+
+    def test_registration_completes(self):
+        """The student info can be submitted, with no requirement errors."""
+        _make_registration(self, classDescription=None)
+        response = self.client.post(reverse('getStudentInfo'), {
+            'firstName': 'No',
+            'lastName': 'Description',
+            'email': 'nodescription@test.com',
+            'agreeToPolicies': True,
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.redirect_chain, [(reverse('showRegSummary'), 302)])

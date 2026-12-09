@@ -352,7 +352,9 @@ def checkDiscountCombos(
                         match_flag = False
                     elif (
                         z.level and hasattr(y['event'], 'series') and
-                        y['event'].series.classDescription.danceTypeLevel != z.level
+                        getattr(
+                            y['event'].series.classDescription, 'danceTypeLevel', None
+                        ) != z.level
                     ):
                         match_flag = False
                     # Check that if the discount combo requires that all elements be a

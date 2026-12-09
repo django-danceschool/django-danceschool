@@ -624,7 +624,10 @@ class Event(EmailRecipientMixin, PolymorphicModel):
         if eventRoles:
             return [x.role for x in eventRoles]
         elif isinstance(self, Series):
-            return self.classDescription.danceTypeLevel.danceType.roles.all()
+            # A series with no class description has no dance type roles.
+            dance_type_roles = self.danceTypeRoles
+            if dance_type_roles is not None:
+                return dance_type_roles
         return []
     availableRoles.fget.short_description = _('Applicable dance roles')
 
@@ -679,7 +682,10 @@ class Event(EmailRecipientMixin, PolymorphicModel):
         # capacity divided by the number of roles
         if isinstance(self, Series):
             try:
-                availableRoles = self.classDescription.danceTypeLevel.danceType.roles.all()
+                availableRoles = self.danceTypeRoles
+                if availableRoles is None:
+                    # No class description to get dance type roles from.
+                    return self.capacity
 
                 if availableRoles.count() > 0 and role_id not in [x.id for x in availableRoles]:
                     ''' DanceType roles specified and this is not one of them '''

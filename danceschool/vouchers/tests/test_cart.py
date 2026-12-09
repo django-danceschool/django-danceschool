@@ -71,6 +71,21 @@ class CartVouchersTest(BaseVouchersTest):
             invoice.outstandingBalance, s.getBasePrice() - v.originalAmount
         )
 
+    def test_valid_voucher_applies_to_series_without_description(self):
+        '''A voucher can be used to register for a series with no description.'''
+        updateConstant('vouchers__enableVouchers', True)
+        s = self.create_series(pricingTier=self.defaultPricing, classDescription=None)
+        v = self.create_voucher(
+            originalAmount=10,
+            expirationDate=timezone.now() + timedelta(days=1),
+        )
+        response = self.register_via_cart_with_voucher(s, v.voucherId)
+        self.assertEqual(response.redirect_chain, [(reverse('showRegSummary'), 302)])
+        invoice = response.context_data.get('invoice')
+        self.assertEqual(
+            invoice.outstandingBalance, s.getBasePrice() - v.originalAmount
+        )
+
     def test_disabled_voucher_not_applied_via_cart(self):
         '''A disabled voucher must not reduce the balance even when passed in the cart.'''
         updateConstant('vouchers__enableVouchers', True)
