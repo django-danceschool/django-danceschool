@@ -261,6 +261,20 @@ class CartItemSerializer(serializers.Serializer):
                     if data.get("variant_id") and str(data["variant_id"]) not in map(str, variants):
                         raise serializers.ValidationError("Invalid variant for selected item.")
 
+                # Registration must be open, unless the user may override this.
+                request = self.context.get('request')
+                if (
+                    isinstance(instance, Event) and
+                    not instance.registrationOpen and
+                    not (
+                        request and
+                        request.user.has_perm('core.override_register_closed')
+                    )
+                ):
+                    raise serializers.ValidationError(
+                        _('Registration is closed for this event.')
+                    )
+
                 # linkOnly events may only be added to the cart by users who
                 # arrived via the event's private UUID link in this session.
                 if (
