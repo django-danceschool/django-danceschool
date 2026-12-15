@@ -1,6 +1,8 @@
 import json
+from datetime import timedelta
 
 from django.urls import reverse
+from django.utils import timezone
 
 from ..models import Registration, Invoice, InvoiceItem, EventRole
 from ..constants import updateConstant, REG_VALIDATION_STR
@@ -291,6 +293,38 @@ class CartViewTest(DefaultSchoolTestCase):
             as_door=True,
         )
         self.assertEqual(response.status_code, 200)
+
+    # --- Closed registration ---
+
+    def _closed_series(self):
+        '''A series whose registrationOpenDate has not yet been reached.'''
+        series = self.create_series()
+        series.registrationOpenDate = timezone.now() + timedelta(days=30)
+        series.save()
+        series.refresh_from_db()
+        self.assertFalse(series.registrationOpen)
+        return series
+
+    def test_closed_event_rejected_in_cart(self):
+        series = self._closed_series()
+        response = self._cart_post([
+            {'item_type': 'Event', 'item_id': series.id,
+             'sku': f'EVENT_{series.id}_GENERAL', 'quantity': 1}
+        ])
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            self.client.get(reverse('cart')).json().get('items', []), []
+        )
+
+    def test_closed_event_accepted_with_override_permission(self):
+        series = self._closed_series()
+        self.client.force_login(self.superuser)
+        response = self._cart_post([
+            {'item_type': 'Event', 'item_id': series.id,
+             'sku': f'EVENT_{series.id}_GENERAL', 'quantity': 1}
+        ])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json().get('items', [])), 1)
 
     # --- Door permissions ---
 

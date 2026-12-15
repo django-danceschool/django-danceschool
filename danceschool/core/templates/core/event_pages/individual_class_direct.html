@@ -2,7 +2,7 @@
 {% load i18n danceschool_tags sekizai_tags static %}
 
 {% block register_link %}
-	{% if not series.soldOut and not series.registrationClosed and not series.registrationPassed %}
+	{% if series.registrationOpen and not series.soldOut and not series.registrationPassed %}
 		{% for role in series.availableRoles %}
 			{% soldOutForRole series role as roleSoldOut %}
 			{% if roleSoldOut %}
